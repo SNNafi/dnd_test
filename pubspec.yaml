@@ -33,15 +33,14 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  background_fetch: ^1.4.0
-  do_not_disturb: ^1.0.3
-  flutter_local_notifications:
-    path: /Users/snnafi/Desktop/FlutterDev/GithubCommit/flutter_local_notifications/flutter_local_notifications
+  flutter_local_notifications: ^19.5.0
   timezone: ^0.10.1
   flutter_timezone: ^5.0.0
   shared_preferences: ^2.5.3
   permission_handler: ^12.0.1
   geolocator: ^14.0.2
+  sound_mode: ^3.1.1
+  android_alarm_manager_plus: ^5.0.0
 
 dev_dependencies:
   flutter_test:

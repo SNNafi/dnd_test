@@ -1,15 +1,13 @@
-import 'package:background_fetch/background_fetch.dart';
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:dnd_test/notification_util.dart';
-import 'package:do_not_disturb/do_not_disturb_plugin.dart';
-import 'package:do_not_disturb/types.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:sound_mode/permission_handler.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 String timezone = 'Asia/Dhaka';
-final dndPlugin = DoNotDisturbPlugin();
 
 Future<void> initTimezone() async {
   try {
@@ -22,32 +20,14 @@ Future<void> initTimezone() async {
 }
 
 @pragma('vm:entry-point')
-void backgroundFetchHeadlessTask(HeadlessTask task) async {
-  String taskId = task.taskId;
-  bool isTimeout = task.timeout;
-  if (isTimeout) {
-    BackgroundFetch.finish(taskId);
-    return;
-  }
-  tz.initializeTimeZones();
-  await initTimezone();
-  NotificationUtil.schedulePrayerReminders();
-  BackgroundFetch.finish(taskId);
-}
-
-@pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse notificationResponse) {}
 
 Future<void> main() async {
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
-  bool hasAccess = await dndPlugin.isNotificationPolicyAccessGranted();
-  print("isNotificationPolicyAccessGranted $hasAccess");
-  if (!hasAccess) {
-    dndPlugin.openNotificationPolicyAccessSettings();
-  }
   tz.initializeTimeZones();
   await initTimezone();
-  NotificationUtil.checkRequestAndInit();
+  await AndroidAlarmManager.initialize();
+  NotificationUtil.checkPermissionAndInit();
   runApp(const MyApp());
 }
 
@@ -90,37 +70,6 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> {
-  Future<void> _initPlatformState() async {
-    // Configure BackgroundFetch.
-    await BackgroundFetch.configure(
-      BackgroundFetchConfig(
-        minimumFetchInterval: 720,
-        stopOnTerminate: false,
-        enableHeadless: true,
-        requiresBatteryNotLow: false,
-        requiresCharging: false,
-        requiresStorageNotLow: false,
-        requiresDeviceIdle: false,
-        requiredNetworkType: NetworkType.NONE,
-        startOnBoot: true,
-      ),
-      (String taskId) async {
-        tz.initializeTimeZones();
-        await initTimezone();
-        NotificationUtil.schedulePrayerReminders();
-        BackgroundFetch.finish(taskId);
-      },
-      (String taskId) async {
-        BackgroundFetch.finish(taskId);
-      },
-    );
-    int status = await BackgroundFetch.status;
-    print('[BackgroundFetch] status: $status');
-    if (status == BackgroundFetch.STATUS_AVAILABLE) {
-      BackgroundFetch.registerHeadlessTask(backgroundFetchHeadlessTask);
-    }
-  }
-
   void _onDidReceiveForegroundNotification() {
     didReceiveForegroundNotificationStream.stream.listen((
       NotificationResponse detail,
@@ -132,7 +81,6 @@ class _AppState extends State<App> {
 
   @override
   void initState() {
-    _initPlatformState();
     _onDidReceiveForegroundNotification();
     NotificationUtil.schedulePrayerReminders();
     super.initState();
@@ -141,30 +89,44 @@ class _AppState extends State<App> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          TextButton(
-            onPressed: () {
-              NotificationUtil.testNotification();
-            },
-            child: Text('Test Notification'),
-          ),
-          TextButton(
-            onPressed: () {
-              dndPlugin.setInterruptionFilter(InterruptionFilter.all);
-            },
-            child: Text('DND OFF'),
-          ),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // TextButton(
+            //   onPressed: () {
+            //     NotificationUtil.testNotification();
+            //   },
+            //   child: Text('Test Notification'),
+            // ),
+            TextButton(
+              onPressed: () {
+                NotificationUtil.testScheduledNotification();
+              },
+              child: Text('Test Scheduled Notification'),
+            ),
+            TextButton(
+              onPressed: () {
+                PermissionHandler.openDoNotDisturbSetting();
+              },
+              child: Text('Give DND Permission'),
+            ),
 
-          TextButton(
-            onPressed: () {
-              dndPlugin.setInterruptionFilter(InterruptionFilter.none);
-            },
-            child: Text('DND ON'),
-          ),
-        ],
+            TextButton(
+              onPressed: () {
+                NotificationUtil.checkRequestAndInit();
+              },
+              child: Text('Give Notification Permission'),
+            ),
+            TextButton(
+              onPressed: () {
+                NotificationUtil.schedulePeriodicPrayerReminders();
+              },
+              child: Text('Schedule Notifications'),
+            ),
+          ],
+        ),
       ),
     );
   }
